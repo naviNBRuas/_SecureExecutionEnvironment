@@ -1,0 +1,15 @@
+[package]
+name = "process_sandbox"
+version = "0.1.0"
+edition = "2021"
+authors = ["Secure Execution Environment Project"]
+description = "Process isolation and sandboxing mechanisms"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+nix = { version = "0.27", features = ["sched", "fs", "signal", "process", "resource", "mount", "hostname", "user"] }
+bitflags = "2.0"
+libc = "0.2"

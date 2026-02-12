@@ -1,0 +1,17 @@
+[package]
+name = "deterministic_executor"
+version = "0.1.0"
+edition = "2021"
+authors = ["Secure Execution Environment Project"]
+description = "Deterministic execution environment for reproducible computation"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+nix = { version = "0.27", features = ["process", "fs", "signal", "resource"] }
+tempfile = "3.8"
+thiserror = "1.0"
+libc = "0.2"
+parking_lot = "0.12"

@@ -1,0 +1,26 @@
+secure-execution-environment:
+  authors:
+    - name: "Navin Reddy"
+      orcid: "https://orcid.org/"
+  cff-version: "1.2.0"
+  date-released: "2026-01-05"
+  description: "A foundational domain repository providing core engineering layers and reusable building blocks for secure execution."
+  identifiers:
+    - description: "The GitHub repository URL"
+      type: "url"
+      value: "https://github.com/navinBRuas/SecureExecutionEnvironment"
+  keywords:
+    - "security"
+    - "sandboxing"
+    - "secure-execution"
+    - "process-isolation"
+    - "syscall-filtering"
+    - "capability-management"
+    - "cryptography"
+    - "audit-logging"
+    - "enterprise-grade"
+  license: "MIT"
+  repository-code: "https://github.com/navinBRuas/SecureExecutionEnvironment"
+  title: "SecureExecutionEnvironment Foundation"
+  type: "software"
+  version: "0.1.0"

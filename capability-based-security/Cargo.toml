@@ -1,0 +1,18 @@
+[package]
+name = "capability_security"
+version = "0.1.0"
+edition = "2021"
+authors = ["Secure Execution Environment Project"]
+description = "Capability-based security management"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+caps = "0.5"
+libc = "0.2"
+nix = { version = "0.27", features = ["process"] }
+parking_lot = "0.12"
+thiserror = "1.0"
+xattr = "1.0"

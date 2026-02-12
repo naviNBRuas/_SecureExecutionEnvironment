@@ -1,0 +1,3 @@
+# Module .gitignore
+# Inherits from root .gitignore, can be customized per module
+# This file ensures consistent standards across all modules

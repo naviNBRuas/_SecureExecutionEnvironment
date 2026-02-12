@@ -1,0 +1,266 @@
+# SecureExecutionEnvironment - Root .gitignore
+# Professional repository hygiene standards for enterprise-grade codebase
+
+################################################################################
+# Build Artifacts & Compilation Output
+################################################################################
+# Object files
+*.o
+*.obj
+*.out
+*.a
+*.so
+*.so.*
+*.dylib
+*.lib
+*.dll
+
+# Compiled Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+
+# Executables and test binaries
+/build/
+/dist/
+test_runner
+*_test
+*_example
+example_*
+test_*
+
+# Intermediate build files
+*.i
+*.ii
+*.ko
+*.o.d
+
+################################################################################
+# Debug & Development Files
+################################################################################
+# Debug symbol files
+*.dSYM/
+*.su
+*.idb
+# OS / editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Logs and temp
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.tmp/
+tmp/
+.cache/
+
+# Environments / secrets
+.env
+.env.*
+*.env
+*.pem
+*.key
+.secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.build/
+build/
+dist/
+.eggs/
+*.egg-info/
+.python-version
+.venv/
+venv/
+.tox/
+.pytest_cache/
+.coverage*
+htmlcov/
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+
+# Node / frontend
+node_modules/
+.npm/
+.pnpm-store/
+.bun/
+bun.lockb
+.next/
+.nuxt/
+.vite/
+dist/
+build/
+coverage/
+.turbo/
+.storybook-out/
+
+# Go / Rust / generic build
+bin/
+obj/
+target/
+coverage.out
+
+# Artifacts
+*.tar
+*.tar.gz
+*.zip
+*.tgz
+*.tgz
+*.bak
+
+# Cloud/infra
+.terraform/
+*.tfstate*
+
+################################################################################
+# System & Environment Files
+################################################################################
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# User-specific configurations
+.local/
+.user
+
+################################################################################
+# Performance & Profiling
+################################################################################
+# Profiler outputs
+*.prof
+*.pprof
+perf.data
+perf.data.old
+*.callgrind.out
+
+# Memory profiling
+valgrind*.log
+
+################################################################################
+# Package & Distribution Files
+################################################################################
+# Package files
+*.tar
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.zip
+*.7z
+*.rar
+
+# RPM/DEB packages
+*.deb
+*.rpm
+*.apk
+
+# Checksum files (allow documentation, ignore generated)
+*.sha256
+*.md5
+
+# Distribution artifacts
+*.whl
+*.egg
+*.egg-info/
+
+################################################################################
+# Source Control Artifacts
+################################################################################
+# Patches and diffs
+*.patch
+*.diff
+*.patch.bak
+
+# SCCS version control
+SCCS/
+s.*/
+
+################################################################################
+# Documentation Artifacts
+################################################################################
+# Generated API docs
+api_docs/
+doc/generated/
+
+# Sphinx documentation builds
+docs/.buildinfo
+docs/.doctrees/
+
+################################################################################
+# Binary & Executable Artifacts
+################################################################################
+# Core dumps and debugging
+core
+core.*
+
+# Executables specific patterns
+a.out
+*.exe
+*.com
+
+################################################################################
+# Module-Specific (inherited by all modules)
+################################################################################
+# Allow .gitkeep files to preserve empty directories
+!.gitkeep
+
+# Allow documentation to be tracked
+!*.md
+!*.txt
+
+# Allow source code to be tracked
+!*.h
+!*.c
+!*.cpp
+!*.cc
+!*.hpp
+
+# Allow configuration files
+!*.json
+!*.yaml
+!*.yml
+!*.conf
+!Makefile
+!.clang-format
+
+# Allow scripts
+!scripts/
+!*.sh
+
+# Allow GitHub workflows
+!.github/
+
+################################################################################
+# Professional Standards
+################################################################################
+# Ensure .gitignore itself is tracked
+!.gitignore
+
+# Track license and contributing files
+!LICENSE
+!CONTRIBUTING.md
+!CODE_OF_CONDUCT.md
+
+# Track CI/CD configuration
+!.github/
+!.github/workflows/
+
+# Track quality enforcement
+!.clang-format
+!.editorconfig

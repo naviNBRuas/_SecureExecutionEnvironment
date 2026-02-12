@@ -1,0 +1,32 @@
+{
+  "name": "strict",
+  "description": "Minimal syscall set for computation-only workloads",
+  "version": "1.0.0",
+  "arch": ["x86_64", "aarch64", "arm", "x86"],
+  "default_action": "SCMP_ACT_KILL",
+  "syscalls": {
+    "allow": [
+      "read",
+      "write",
+      "close",
+      "brk",
+      "mmap",
+      "munmap",
+      "mprotect",
+      "exit",
+      "exit_group",
+      "rt_sigreturn",
+      "sigreturn"
+    ]
+  },
+  "metadata": {
+    "author": "SecureExecutionEnvironment",
+    "use_cases": [
+      "Mathematical computations",
+      "Data transformations",
+      "Cryptographic operations",
+      "Sandboxed code execution"
+    ],
+    "attack_surface_reduction": "96.7%"
+  }
+}

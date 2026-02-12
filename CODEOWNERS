@@ -1,0 +1,44 @@
+# CODEOWNERS
+# This file documents code ownership and review requirements for SecureExecutionEnvironment
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default ownership - All files in the repository
+# Default ownership
+* @navinBRuas
+
+# Add per-path overrides below if needed
+# docs/* @navinBRuas
+# submodule-name/* @owner1 @owner2
+
+# Core security modules
+/process-sandbox/ @navinBRuas
+/seccomp-profiles/ @navinBRuas
+/capability-based-security/ @navinBRuas
+/audit-logger/ @navinBRuas
+/crypto-vault/ @navinBRuas
+
+# Extension modules
+/runtime-policy-enforcer/ @navinBRuas
+/deterministic-executor/ @navinBRuas
+/security-monitor/ @navinBRuas
+/oci-runtime-adapter/ @navinBRuas
+/network-firewall/ @navinBRuas
+/ipc-broker/ @navinBRuas
+
+# Build system and automation
+/scripts/ @navinBRuas
+Makefile @navinBRuas
+/.github/ @navinBRuas
+
+# Documentation and governance
+*.md @navinBRuas
+LICENSE @navinBRuas
+CONTRIBUTING.md @navinBRuas
+CODE_OF_CONDUCT.md @navinBRuas
+SECURITY.md @navinBRuas
+CODEOWNERS @navinBRuas
+
+# Quality standards
+.clang-format @navinBRuas
+.gitignore @navinBRuas
+.editorconfig @navinBRuas
