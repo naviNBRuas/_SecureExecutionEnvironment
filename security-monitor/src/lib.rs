@@ -245,6 +245,9 @@ pub struct SecurityMonitor {
     next_alert_id: Arc<Mutex<u64>>, // Still mutex as it's a simple counter we update
     worker_handles: Arc<Mutex<Vec<std::thread::JoinHandle<()>>>>,
     known_pids: Arc<RwLock<HashSet<i32>>>,
+    // (total_jiffies, idle_jiffies, sampled_at) from the last /proc/stat read,
+    // used to compute a CPU usage delta on the next call.
+    last_cpu_sample: Arc<Mutex<Option<(u64, u64, std::time::Instant)>>>,
 }
 
 impl SecurityMonitor {
@@ -264,6 +267,7 @@ impl SecurityMonitor {
             next_alert_id: Arc::new(Mutex::new(1)),
             worker_handles: Arc::new(Mutex::new(Vec::new())),
             known_pids: Arc::new(RwLock::new(HashSet::new())),
+            last_cpu_sample: Arc::new(Mutex::new(None)),
         })
     }
 
@@ -473,9 +477,78 @@ impl SecurityMonitor {
             file_access_count: stats.filesystem_events,
             anomaly_count: stats.anomalies_detected,
             alert_count: stats.alerts_generated,
-            cpu_usage_percent: 0.0, // TODO: Implement system stats
-            memory_usage_bytes: 0,  // TODO: Implement system stats
+            cpu_usage_percent: self.read_cpu_usage_percent(),
+            memory_usage_bytes: Self::read_memory_usage_bytes(),
         })
+    }
+
+    /// Computes system-wide CPU usage percent since the previous call by reading
+    /// the aggregate `cpu` line in /proc/stat. Returns 0.0 on the first call (no
+    /// prior sample to diff against) or if /proc/stat is unavailable/unparsable.
+    fn read_cpu_usage_percent(&self) -> f64 {
+        let Some((total, idle)) = Self::read_cpu_jiffies() else {
+            return 0.0;
+        };
+        let now = std::time::Instant::now();
+
+        let mut last = match self.last_cpu_sample.lock() {
+            Ok(guard) => guard,
+            Err(_) => return 0.0,
+        };
+
+        let percent = match *last {
+            Some((prev_total, prev_idle, _)) if total > prev_total => {
+                let total_delta = (total - prev_total) as f64;
+                let idle_delta = idle.saturating_sub(prev_idle) as f64;
+                ((total_delta - idle_delta) / total_delta * 100.0).clamp(0.0, 100.0)
+            }
+            _ => 0.0,
+        };
+
+        *last = Some((total, idle, now));
+        percent
+    }
+
+    /// Reads the aggregate `cpu` line from /proc/stat and returns (total_jiffies, idle_jiffies).
+    fn read_cpu_jiffies() -> Option<(u64, u64)> {
+        let content = std::fs::read_to_string("/proc/stat").ok()?;
+        let line = content.lines().find(|l| l.starts_with("cpu "))?;
+        let fields: Vec<u64> = line
+            .split_whitespace()
+            .skip(1)
+            .filter_map(|f| f.parse::<u64>().ok())
+            .collect();
+
+        // user, nice, system, idle, iowait, irq, softirq, steal, guest, guest_nice
+        if fields.len() < 4 {
+            return None;
+        }
+        let idle = fields[3] + fields.get(4).copied().unwrap_or(0); // idle + iowait
+        let total: u64 = fields.iter().sum();
+        Some((total, idle))
+    }
+
+    /// Reads system-wide memory usage (MemTotal - MemAvailable) in bytes from /proc/meminfo.
+    fn read_memory_usage_bytes() -> u64 {
+        let Ok(content) = std::fs::read_to_string("/proc/meminfo") else {
+            return 0;
+        };
+
+        let mut mem_total_kb: Option<u64> = None;
+        let mut mem_available_kb: Option<u64> = None;
+
+        for line in content.lines() {
+            if let Some(rest) = line.strip_prefix("MemTotal:") {
+                mem_total_kb = rest.trim().split_whitespace().next().and_then(|v| v.parse().ok());
+            } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+                mem_available_kb = rest.trim().split_whitespace().next().and_then(|v| v.parse().ok());
+            }
+        }
+
+        match (mem_total_kb, mem_available_kb) {
+            (Some(total), Some(available)) => total.saturating_sub(available) * 1024,
+            _ => 0,
+        }
     }
 
     /// Reads /proc/[pid]/stat to get process info

@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-rust:
+    name: test (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crate:
+          - audit-logger
+          - capability-based-security
+          - crypto-vault
+          - deterministic-executor
+          - ipc-broker
+          - network-firewall
+          - oci-runtime-adapter
+          - process-sandbox
+          - runtime-policy-enforcer
+          - seccomp-profiles
+          - security-monitor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test
+        working-directory: ${{ matrix.crate }}
+        run: cargo test --all-features
+      - name: Build
+        working-directory: ${{ matrix.crate }}
+        run: cargo build --release

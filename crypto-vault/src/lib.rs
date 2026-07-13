@@ -162,12 +162,63 @@ mod tests {
     }
 
     #[test]
-    fn test_signing_placeholder() {
+    fn test_ed25519_sign_and_verify() {
         let vault = CryptoVault::new();
         vault.generate_key(KeyType::Ed25519, "sign_key", vec![]).expect("Failed to gen key");
-        
-        let result = vault.sign("sign_key", b"data");
-        assert_eq!(result, Err(CryptoError::UnsupportedOperation));
+
+        let signature = vault.sign("sign_key", b"data").expect("signing should succeed");
+        assert!(vault.verify("sign_key", b"data", &signature).expect("verify should succeed"));
+        assert!(!vault.verify("sign_key", b"tampered", &signature).expect("verify should succeed"));
+    }
+
+    #[test]
+    fn test_rsa2048_sign_and_verify() {
+        let vault = CryptoVault::new();
+        vault.generate_key(KeyType::Rsa2048, "rsa_key", vec![]).expect("Failed to gen key");
+
+        let signature = vault.sign("rsa_key", b"data").expect("signing should succeed");
+        assert!(vault.verify("rsa_key", b"data", &signature).expect("verify should succeed"));
+        assert!(!vault.verify("rsa_key", b"tampered", &signature).expect("verify should succeed"));
+    }
+
+    #[test]
+    fn test_secp256k1_sign_and_verify() {
+        let vault = CryptoVault::new();
+        vault.generate_key(KeyType::Secp256k1, "ecdsa_key", vec![]).expect("Failed to gen key");
+
+        let signature = vault.sign("ecdsa_key", b"data").expect("signing should succeed");
+        assert!(vault.verify("ecdsa_key", b"data", &signature).expect("verify should succeed"));
+        assert!(!vault.verify("ecdsa_key", b"tampered", &signature).expect("verify should succeed"));
+    }
+
+    #[test]
+    fn test_sign_rejects_symmetric_key_type() {
+        let vault = CryptoVault::new();
+        vault.generate_key(KeyType::Aes256Gcm, "aes_key", vec![]).expect("Failed to gen key");
+
+        let result = vault.sign("aes_key", b"data");
+        assert_eq!(result, Err(CryptoError::KeyTypeMismatch));
+    }
+
+    #[test]
+    fn test_encrypt_rejects_asymmetric_key_type() {
+        let vault = CryptoVault::new();
+        vault.generate_key(KeyType::Ed25519, "sign_only_key", vec![]).expect("Failed to gen key");
+
+        let result = vault.encrypt("sign_only_key", b"data");
+        assert!(matches!(result, Err(CryptoError::KeyTypeMismatch)));
+    }
+
+    #[test]
+    fn test_chacha20poly1305_encrypt_and_decrypt() {
+        let vault = CryptoVault::new();
+        vault
+            .generate_key(KeyType::ChaCha20Poly1305, "chacha_key", vec![])
+            .expect("Failed to gen key");
+
+        let encrypted = vault.encrypt("chacha_key", b"secret data").expect("encrypt should succeed");
+        let decrypted = vault.decrypt("chacha_key", &encrypted).expect("decrypt should succeed");
+        assert_eq!(decrypted, b"secret data");
     }
 
     #[test]

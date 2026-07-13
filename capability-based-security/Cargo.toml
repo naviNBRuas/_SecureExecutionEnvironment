@@ -1,6 +1,6 @@
 [package]
 name = "capability_security"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 authors = ["Secure Execution Environment Project"]
 description = "Capability-based security management"

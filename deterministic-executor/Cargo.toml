@@ -1,6 +1,6 @@
 [package]
 name = "deterministic_executor"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 authors = ["Secure Execution Environment Project"]
 description = "Deterministic execution environment for reproducible computation"

@@ -21,6 +21,12 @@ pub enum CryptoError {
     InternalError,
     #[error("Unsupported operation")]
     UnsupportedOperation,
+    #[error("Signing failed")]
+    SigningFailed,
+    #[error("Signature verification failed")]
+    VerificationFailed,
+    #[error("Key type does not match the requested operation")]
+    KeyTypeMismatch,
     #[error("Storage error: {0}")]
     StorageError(String),
     #[error("IO error: {0}")]

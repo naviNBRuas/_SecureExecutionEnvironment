@@ -21,6 +21,7 @@ pub enum IpcError {
     ChannelClosed,
     Unauthorized,
     InternalError,
+    RateLimitExceeded,
 }
 
 impl std::fmt::Display for IpcError {
@@ -35,6 +36,7 @@ impl std::fmt::Display for IpcError {
             IpcError::ChannelClosed => write!(f, "Channel is closed"),
             IpcError::Unauthorized => write!(f, "Unauthorized access"),
             IpcError::InternalError => write!(f, "Internal error occurred"),
+            IpcError::RateLimitExceeded => write!(f, "Rate limit exceeded"),
         }
     }
 }
@@ -170,6 +172,8 @@ pub struct IpcBroker {
     clients: Arc<RwLock<HashMap<String, mpsc::UnboundedSender<IpcMessage>>>>,
     channel_configs: Arc<RwLock<HashMap<String, ChannelConfig>>>,
     subscriptions: Arc<RwLock<HashMap<String, HashSet<String>>>>,
+    // (channel, sender) -> (messages seen in the current window, window start)
+    rate_windows: Arc<RwLock<HashMap<(String, String), (u32, std::time::Instant)>>>,
     security_enabled: bool,
 }
 
@@ -180,8 +184,30 @@ impl IpcBroker {
             clients: Arc::new(RwLock::new(HashMap::new())),
             channel_configs: Arc::new(RwLock::new(HashMap::new())),
             subscriptions: Arc::new(RwLock::new(HashMap::new())),
+            rate_windows: Arc::new(RwLock::new(HashMap::new())),
             security_enabled,
         }
+    }
+
+    /// Enforce a channel's `rate_limit` (messages/second) for a given sender.
+    /// Uses a simple fixed 1-second window per (channel, sender) pair.
+    async fn check_rate_limit(&self, channel_name: &str, sender: &str, limit: u32) -> Result<(), IpcError> {
+        let key = (channel_name.to_string(), sender.to_string());
+        let mut windows = self.rate_windows.write().await;
+        let now = std::time::Instant::now();
+
+        let entry = windows.entry(key).or_insert((0, now));
+        if now.duration_since(entry.1) >= Duration::from_secs(1) {
+            entry.0 = 0;
+            entry.1 = now;
+        }
+
+        if entry.0 >= limit {
+            return Err(IpcError::RateLimitExceeded);
+        }
+
+        entry.0 += 1;
+        Ok(())
     }
 
     /// Register a new client with the broker
@@ -272,10 +298,12 @@ impl IpcBroker {
 
     /// Publish a message to a channel
     pub async fn publish(&self, channel_name: &str, message: IpcMessage) -> Result<(), IpcError> {
-        // Check security if enabled
-        if self.security_enabled {
+        // Look up the channel config once; needed for security, size, and rate-limit checks below.
+        let rate_limit = {
             let configs = self.channel_configs.read().await;
-            if let Some(config) = configs.get(channel_name) {
+            let config = configs.get(channel_name).ok_or(IpcError::InvalidChannel)?;
+
+            if self.security_enabled {
                 // Check authorization
                 match config.security_level {
                     SecurityLevel::Public => {},
@@ -292,26 +320,24 @@ impl IpcBroker {
                         }
                     },
                 }
-                
+
                 // Check message size
                 let msg_size = serde_json::to_string(&message)
                     .map_err(|_| IpcError::SerializationFailed)?
                     .len();
-                
+
                 if msg_size > config.max_message_size {
                     return Err(IpcError::MessageSendFailed);
                 }
-            } else {
-                return Err(IpcError::InvalidChannel);
             }
-        } else {
-            // Even if security is disabled, check if channel exists
-            let configs = self.channel_configs.read().await;
-            if !configs.contains_key(channel_name) {
-                return Err(IpcError::InvalidChannel);
-            }
+
+            config.rate_limit
+        };
+
+        if let Some(limit) = rate_limit {
+            self.check_rate_limit(channel_name, &message.source, limit).await?;
         }
-        
+
         // Route to subscribers
         let subs = self.subscriptions.read().await;
         let clients = self.clients.read().await;
@@ -526,5 +552,41 @@ mod tests {
     async fn test_error_display() {
         let error = IpcError::Timeout;
         assert_eq!(format!("{}", error), "Operation timed out");
+    }
+
+    #[tokio::test]
+    async fn test_rate_limit_enforced() {
+        let broker = IpcBroker::new(false);
+        let config = ChannelConfig {
+            rate_limit: Some(2),
+            ..ChannelConfig::default()
+        };
+        broker.create_channel("limited", config).await.unwrap();
+
+        let msg = || IpcMessage::new_notification("sender", "limited", serde_json::json!(null));
+
+        assert!(broker.publish("limited", msg()).await.is_ok());
+        assert!(broker.publish("limited", msg()).await.is_ok());
+        assert_eq!(
+            broker.publish("limited", msg()).await,
+            Err(IpcError::RateLimitExceeded)
+        );
+    }
+
+    #[tokio::test]
+    async fn test_rate_limit_is_per_sender() {
+        let broker = IpcBroker::new(false);
+        let config = ChannelConfig {
+            rate_limit: Some(1),
+            ..ChannelConfig::default()
+        };
+        broker.create_channel("limited", config).await.unwrap();
+
+        let msg_a = IpcMessage::new_notification("sender-a", "limited", serde_json::json!(null));
+        let msg_b = IpcMessage::new_notification("sender-b", "limited", serde_json::json!(null));
+
+        assert!(broker.publish("limited", msg_a).await.is_ok());
+        // A different sender on the same channel has its own budget.
+        assert!(broker.publish("limited", msg_b).await.is_ok());
     }
 }

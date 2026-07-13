@@ -108,3 +108,14 @@ fn test_stats_tracking() {
     assert_eq!(stats.total_events, 1);
     assert_eq!(stats.network_events, 1);
 }
+
+#[test]
+fn test_get_metrics_reads_real_system_stats() {
+    let monitor = SecurityMonitor::new().expect("Failed to create security monitor");
+
+    let metrics = monitor.get_metrics(0, 1_000_000_000).unwrap();
+    // On any Linux host (including CI) /proc/meminfo is readable and MemTotal > MemAvailable,
+    // so used memory should be a real positive number, not the old hardcoded 0.
+    assert!(metrics.memory_usage_bytes > 0);
+    assert!(metrics.cpu_usage_percent >= 0.0 && metrics.cpu_usage_percent <= 100.0);
+}

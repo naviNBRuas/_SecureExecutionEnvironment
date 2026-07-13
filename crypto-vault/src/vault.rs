@@ -85,11 +85,11 @@ impl CryptoVault {
             return Err(CryptoError::VaultLocked);
         }
 
-        let (key, _) = self.storage.load_key(key_id)?;
-        
-        let mut encrypted = CryptoEngine::encrypt(&key, plaintext)?;
+        let (key, info) = self.storage.load_key(key_id)?;
+
+        let mut encrypted = CryptoEngine::encrypt(info.key_type, &key, plaintext)?;
         encrypted.key_id = key_id.to_string();
-        
+
         Ok(encrypted)
     }
 
@@ -99,15 +99,15 @@ impl CryptoVault {
             return Err(CryptoError::VaultLocked);
         }
 
-        let (key, _) = self.storage.load_key(key_id)?;
-        
+        let (key, info) = self.storage.load_key(key_id)?;
+
         // Verify key ID matches if provided in encrypted data
         if !encrypted_data.key_id.is_empty() && encrypted_data.key_id != key_id {
              // In a strict mode we might reject, but user provided key_id explicitly so we trust user intention
              // to try decrypting with this key.
         }
 
-        CryptoEngine::decrypt(&key, encrypted_data)
+        CryptoEngine::decrypt(info.key_type, &key, encrypted_data)
     }
 
     /// Create digital signature
@@ -115,8 +115,8 @@ impl CryptoVault {
         if self.is_locked() {
             return Err(CryptoError::VaultLocked);
         }
-        let (key, _) = self.storage.load_key(key_id)?;
-        CryptoEngine::sign(&key, data)
+        let (key, info) = self.storage.load_key(key_id)?;
+        CryptoEngine::sign(info.key_type, &key, data)
     }
 
     /// Verify digital signature
@@ -124,8 +124,8 @@ impl CryptoVault {
         if self.is_locked() {
             return Err(CryptoError::VaultLocked);
         }
-        let (key, _) = self.storage.load_key(key_id)?;
-        CryptoEngine::verify(&key, data, signature)
+        let (key, info) = self.storage.load_key(key_id)?;
+        CryptoEngine::verify(info.key_type, &key, data, signature)
     }
 
     /// Store a secret securely
