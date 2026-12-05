@@ -18,7 +18,7 @@ Choose one of the following methods:
    - Coordinated disclosure support built-in
 
 2. **Email Contact**
-   - Email: founder@nbr.company (Security inquiries)
+   - Email: contact@navinbruas.com (Security inquiries)
    - Subject: "[SECURITY] SecureExecutionEnvironment Vulnerability Report"
 
 3. **Direct Contact**
@@ -117,7 +117,7 @@ SecureExecutionEnvironment implements multiple security layers:
 
 ## Security Contacts
 
-- **Security Team**: founder@nbr.company
+- **Security Team**: contact@navinbruas.com
 - **PGP Key**: Available at keybase.io/secureexecenv
 - **Security Updates**: Subscribe to security-announce mailing list
 
